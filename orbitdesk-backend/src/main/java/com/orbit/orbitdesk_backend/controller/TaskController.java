@@ -6,11 +6,12 @@ import com.orbit.orbitdesk_backend.dto.UpdateTaskDTO;
 import com.orbit.orbitdesk_backend.entity.TaskEntity;
 import com.orbit.orbitdesk_backend.service.TaskService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.orbit.orbitdesk_backend.dto.TaskResponseDTO;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -18,8 +19,13 @@ import java.util.List;
 @RequestMapping("/tasks")
 public class TaskController
 {
-    @Autowired
+    //@Autowired
     private TaskService taskService;
+    public TaskController(TaskService taskService)
+    {
+        this.taskService = taskService;
+    }
+
 
     @PostMapping("/createTask")
     public ResponseEntity<?> createTask(@Valid @RequestBody CreateTaskDTO createTaskDTO)
@@ -29,18 +35,24 @@ public class TaskController
     }
 
     @GetMapping("/getTasks")
-    public ResponseEntity<List<TaskEntity>> getTasks()
+    public ResponseEntity<List<TaskResponseDTO>> getTasks()
     {
-        return new ResponseEntity<>(taskService.getAllTasks(), HttpStatus.OK);
+        List<TaskEntity> tasks = taskService.getAllTasks();
+        List<TaskResponseDTO> response = new ArrayList<>();
+        for(TaskEntity task : tasks)
+        {
+            TaskResponseDTO taskResponseDTO = new TaskResponseDTO(task);//entity-to-DTO mapping.
+            response.add(taskResponseDTO);
+        }
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @GetMapping("/getTask/{id}")
-    public ResponseEntity<?> getTaskById(@PathVariable("id") Long taskId)
+    public ResponseEntity<TaskResponseDTO> getTaskById(@PathVariable("id") Long taskId)
     {
         TaskEntity task = taskService.getTaskById(taskId);
-        if(task == null)
-            return new ResponseEntity<>("No task available with this ID", HttpStatus.OK);
-       return new ResponseEntity<>(task, HttpStatus.OK);
+        TaskResponseDTO response = new TaskResponseDTO(task);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @DeleteMapping("/deleteTask/{id}")
@@ -51,10 +63,10 @@ public class TaskController
     }
 
     @PutMapping("/updateTask/{id}")
-    public ResponseEntity<?> updateTask(@Valid @RequestBody UpdateTaskDTO updateTaskDTO, @PathVariable("id") Long taskId)
+    public ResponseEntity<TaskResponseDTO> updateTask(@Valid @RequestBody UpdateTaskDTO updateTaskDTO, @PathVariable("id") Long taskId)
     {
         TaskEntity updatedTask = taskService.updateTaskById(taskId, updateTaskDTO);
-        return new ResponseEntity<>(updatedTask,HttpStatus.OK);
+        TaskResponseDTO response = new TaskResponseDTO(updatedTask);
+        return new ResponseEntity<>(response,HttpStatus.OK);
     }
-
 }

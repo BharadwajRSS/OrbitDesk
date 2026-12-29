@@ -11,7 +11,7 @@ import java.util.Collections;
 
 public class UserEntityPrincipal implements UserDetails
 {
-    private UserEntity userName;
+    private final UserEntity userName;
     public UserEntityPrincipal(UserEntity userName)
     {
         this.userName = userName;

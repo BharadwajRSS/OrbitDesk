@@ -3,10 +3,9 @@ package com.orbit.orbitdesk_backend.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
-import javax.security.auth.login.LoginException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -35,5 +34,22 @@ public class GlobalExceptionHandler
          response.put("message", loginException.getMessage());
 
          return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+     }
+
+     @ExceptionHandler(TaskNotFoundException.class)
+     public ResponseEntity<Map<String, String>> handleTaskNotFound(TaskNotFoundException taskNotFoundException)
+     {
+         Map<String, String> response = new HashMap<>();
+         response.put("message",taskNotFoundException.getMessage());
+         return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+     }
+
+     @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidRequestBody(
+            HttpMessageNotReadableException httpMessageNotReadableException)
+     {
+         Map<String, String> response = new HashMap<>();
+         response.put("message", "Invalid request body");
+         return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
      }
 }

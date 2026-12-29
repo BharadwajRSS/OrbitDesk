@@ -4,6 +4,7 @@ import com.orbit.orbitdesk_backend.dto.CreateTaskDTO;
 import com.orbit.orbitdesk_backend.dto.UpdateTaskDTO;
 import com.orbit.orbitdesk_backend.entity.TaskEntity;
 import com.orbit.orbitdesk_backend.entity.UserEntity;
+import com.orbit.orbitdesk_backend.exception.TaskNotFoundException;
 import com.orbit.orbitdesk_backend.repository.TaskRepository;
 import com.orbit.orbitdesk_backend.repository.UserRepository;
 import jakarta.validation.Valid;
@@ -11,21 +12,23 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class TaskService
 {
-    @Autowired
-    private TaskRepository taskRepository;
-    @Autowired
-    private UserRepository userRepository;
+   // @Autowired
+    private final TaskRepository taskRepository;
+   // @Autowired
+    private final UserRepository userRepository;
 
-    List<TaskEntity> allTasks = new ArrayList<>();
+    public TaskService(TaskRepository taskRepository, UserRepository userRepository)
+    {
+        this.taskRepository = taskRepository;
+        this.userRepository = userRepository;
+    }
 
-    public UserEntity authUtility()
+    private UserEntity authUtility()
     {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if(authentication == null)
@@ -41,8 +44,7 @@ public class TaskService
 
     public List<TaskEntity> findTasksByOwner()
     {
-        allTasks = taskRepository.findTaskByTaskOwner(authUtility());
-        return allTasks;
+        return taskRepository.findTaskByTaskOwner(authUtility());
     }
 
     public void createTask(CreateTaskDTO createTaskDTO)
@@ -60,21 +62,20 @@ public class TaskService
 
     public List<TaskEntity> getAllTasks()
     {
-        allTasks = findTasksByOwner();
-        return allTasks;
+        return findTasksByOwner();
     }
 
     public TaskEntity getTaskById(Long taskId)
     {
         TaskEntity task = taskRepository.findByTaskIdAndTaskOwner(taskId, authUtility()).
-                orElseThrow(()->new RuntimeException("Task not found"));
+                orElseThrow(()->new TaskNotFoundException("Task not found"));
         return task;
     }
 
     public void deleteTaskById(Long taskId)
     {
         TaskEntity task = taskRepository.findByTaskIdAndTaskOwner(taskId, authUtility()).
-                orElseThrow(()->new RuntimeException("Task not found"));
+                orElseThrow(()->new TaskNotFoundException("Task not found"));
 
         taskRepository.delete(task);
     }
@@ -82,7 +83,7 @@ public class TaskService
     public TaskEntity updateTaskById(Long taskId, @Valid UpdateTaskDTO updateTaskDTO)
     {
         TaskEntity task = taskRepository.findByTaskIdAndTaskOwner(taskId, authUtility()).
-                orElseThrow(()->new RuntimeException("Task not found"));
+                orElseThrow(()->new TaskNotFoundException("Task not found"));
 
         task.setTaskName(updateTaskDTO.getTaskName());
         task.setTaskDescription(updateTaskDTO.getTaskDescription());
@@ -91,6 +92,5 @@ public class TaskService
         task.setTaskDueDate(updateTaskDTO.getTaskDueDate());
 
         return taskRepository.save(task);
-
     }
 }
